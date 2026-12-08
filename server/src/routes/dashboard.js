@@ -4,6 +4,8 @@ const Setting = require('../models/Setting');
 const { requireRole } = require('../middleware/auth');
 const { asyncH } = require('../utils/AppError');
 const { statusCounts } = require('../services/stats');
+const env = require('../config/env');
+const { maybeRunReminders } = require('../jobs/reminders');
 const sel = 'ticketId title status priority deadline lastActivityAt createdAt updatedAt project infoRequested holdReason';
 router.get('/client', requireRole('client'), asyncH(async (req, res) => {
   const me = req.user._id;
@@ -28,6 +30,7 @@ router.get('/client', requireRole('client'), asyncH(async (req, res) => {
   });
 }));
 router.get('/developer', requireRole('developer'), asyncH(async (_req, res) => {
+  if (env.serverless) await maybeRunReminders().catch((e) => console.error('[reminders]', e));
   const cfg = await Setting.getReminders();
   const now = new Date();
   const open = { status: { $ne: 'completed' }, archived: { $ne: true } };

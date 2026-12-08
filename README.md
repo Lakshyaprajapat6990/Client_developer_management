@@ -47,6 +47,26 @@ The API suite (`server/tests/api.test.js`) runs against an in-memory database an
 - search and filters, the CSV export
 - reminder de-duplication
 
+## Hosting on Vercel + MongoDB Atlas
+`vercel.json` deploys the whole app to Vercel. The website is served as static files, and `api/index.js` runs the Express API as a serverless function. Because Vercel has no always-on server:
+- **Live updates** use a check every 30 seconds instead of websockets (the build sets `VITE_REALTIME=polling`).
+- **Reminders** run once a day from Vercel Cron (`/api/cron/reminders`, 03:30 UTC). They also run whenever the developer opens the dashboard, at most once every `cronMinutes`.
+- **Uploads** are limited to 4 MB per upload, because Vercel caps request size at 4.5 MB. Files are stored in MongoDB (GridFS).
+
+Environment variables to set in Vercel (Settings → Environment Variables):
+
+| Name | Value |
+|---|---|
+| `NODE_ENV` | `production` |
+| `MONGO_URI` | Atlas connection string ending in `/workflow_hub?retryWrites=true&w=majority` |
+| `JWT_SECRET` | long random string |
+| `CRON_SECRET` | another long random string |
+| `SEED_ON_START` | `true` |
+| `SEED_DEV_NAME`, `SEED_DEV_EMAIL`, `SEED_DEV_PASSWORD` | first developer account |
+| `SEED_CLIENT_NAME`, `SEED_CLIENT_EMAIL`, `SEED_CLIENT_PASSWORD` | first client account |
+
+Atlas Network Access must allow `0.0.0.0/0`, because Vercel has no fixed IP address.
+
 ## Hosting on Render + MongoDB Atlas (free tiers)
 `render.yaml` sets up one web service. It builds the client and serves the API, Socket.IO and the website from one URL. In production, uploaded files are stored inside MongoDB (GridFS), so no extra file storage is needed.
 

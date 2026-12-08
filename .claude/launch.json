@@ -37,6 +37,15 @@
         "STORAGE_DRIVER": "gridfs",
         "CLIENT_ORIGIN": "http://localhost:5050"
       }
+    },
+    {
+      "name": "vercel-sim",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/lucky/AppData/Local/Temp/claude/s/565036903102/scratchpad/vsim.js",
+        "E:/freelancher Project live/Client developer management system"
+      ],
+      "port": 5080
     }
   ]
 }

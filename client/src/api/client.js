@@ -12,7 +12,10 @@ api.interceptors.response.use((r) => r, (err) => {
   }
   return Promise.reject(err);
 });
-export const errMsg = (e) => e?.response?.data?.message || e?.message || 'Something went wrong';
+export const errMsg = (e) => {
+  if (e?.response?.status === 413) return 'Files are too large. Upload at most 4 MB at a time.';
+  return e?.response?.data?.message || e?.message || 'Something went wrong';
+};
 export const toForm = (obj, files = []) => {
   const fd = new FormData();
   Object.entries(obj).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') fd.append(k, v); });

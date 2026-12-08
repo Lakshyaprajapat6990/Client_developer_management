@@ -32,6 +32,11 @@ app.use(express.json({ limit: '1mb' }));
 if (env.nodeEnv !== 'test') app.use(morgan('dev'));
 app.use('/api', rateLimit({ windowMs: 60 * 1000, limit: 600, standardHeaders: true, legacyHeaders: false }));
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+// Called by Vercel Cron (it sends "Authorization: Bearer <CRON_SECRET>").
+app.get('/api/cron/reminders', async (req, res, next) => {
+  if (!env.cronSecret || req.headers.authorization !== `Bearer ${env.cronSecret}`) return res.status(401).json({ message: 'Unauthorized' });
+  try { await require('./jobs/reminders').runReminders(); res.json({ ok: true }); } catch (e) { next(e); }
+});
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', requireAuth, require('./routes/users'));
 app.use('/api/projects', requireAuth, require('./routes/projects'));

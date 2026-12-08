@@ -36,7 +36,26 @@ async function runReminders(now = new Date()) {
     }
   } catch (e) { console.error('[reminders]', e); } finally { running = false; }
 }
+// Serverless hosts have no always-on process, so reminders also run (at most once per
+// cronMinutes) when the developer opens the dashboard, plus from the daily Vercel cron.
+async function maybeRunReminders() {
+  const cfg = await Setting.getReminders();
+  const cutoff = new Date(Date.now() - cfg.cronMinutes * 60000);
+  const claimed = await Setting.findOneAndUpdate(
+    { _id: 'reminderRun', $or: [{ 'values.at': { $lt: cutoff } }, { 'values.at': { $exists: false } }] },
+    { $set: { 'values.at': new Date() } },
+    { new: true },
+  ).catch(() => null);
+  if (!claimed) {
+    const exists = await Setting.exists({ _id: 'reminderRun' });
+    if (exists) return false;
+    try { await Setting.create({ _id: 'reminderRun', values: { at: new Date() } }); } catch { return false; }
+  }
+  await runReminders();
+  return true;
+}
 async function startScheduler() {
+  if (require('../config/env').serverless) return;
   const cfg = await Setting.getReminders();
   task?.stop();
   task = cron.schedule(`*/${cfg.cronMinutes} * * * *`, () => runReminders());
@@ -44,4 +63,4 @@ async function startScheduler() {
 }
 const restartScheduler = () => startScheduler().catch((e) => console.error(e));
 const stopScheduler = () => task?.stop();
-module.exports = { runReminders, startScheduler, restartScheduler, stopScheduler };
+module.exports = { runReminders, maybeRunReminders, startScheduler, restartScheduler, stopScheduler };
