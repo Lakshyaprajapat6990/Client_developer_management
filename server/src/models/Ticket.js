@@ -20,6 +20,10 @@ const ticketSchema = new mongoose.Schema({
   completionNote: { type: String, default: '' },
   linkedTicket: { type: mongoose.Schema.Types.ObjectId, ref: 'Ticket' },
   archived: { type: Boolean, default: false, index: true },
+  // Soft delete: hidden from the client, kept (and restorable) for the developer.
+  deletedAt: { type: Date, default: null, index: true },
+  deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  deleteReason: { type: String, default: '' },
   lastActivityAt: { type: Date, default: Date.now, index: true },
   lastClientActivityAt: Date,
   developerSeenAt: { type: Date, default: Date.now },

@@ -117,3 +117,24 @@ test('reminders are deduplicated', async () => {
   assert.equal(await Notification.countDocuments({ type: 'reminder_stale' }), 1);
   assert.equal(await Notification.countDocuments({ type: 'reminder_overdue' }), 1);
 });
+test('client can delete only not-started own tasks; developer can restore', async () => {
+  const mk = async (token) => {
+    const fd = new FormData(); fd.set('title', 'Temp task'); fd.set('projectName', 'Main Website'); fd.set('description', 'x');
+    return (await api('POST', '/api/tickets', token, null, fd)).body.ticket;
+  };
+  const t = await mk(cliT);
+  assert.equal((await api('DELETE', `/api/tickets/${t._id}`, otherT, { reason: 'x' })).status, 404, 'other client');
+  assert.equal((await api('DELETE', `/api/tickets/${ticket._id}`, cliT, {})).status, 403, 'started ticket');
+  assert.equal((await api('DELETE', `/api/tickets/${t._id}`, cliT, { reason: 'Not needed' })).status, 200);
+  assert.equal((await api('GET', `/api/tickets/${t._id}`, cliT)).status, 404, 'hidden from client');
+  assert.ok(!(await api('GET', '/api/tickets', cliT)).body.items.some((x) => x._id === t._id));
+  assert.ok(!(await api('GET', '/api/tickets', devT)).body.items.some((x) => x._id === t._id));
+  assert.ok((await api('GET', '/api/tickets?deleted=true', devT)).body.items.some((x) => x._id === t._id));
+  assert.ok((await api('GET', '/api/tickets?deleted=true', cliT)).body.items.every((x) => x._id !== t._id), 'client cannot list deleted');
+  const d = await api('GET', `/api/tickets/${t._id}`, devT);
+  assert.ok(d.body.activity.some((a) => a.action === 'ticket_deleted'));
+  assert.ok((await api('GET', '/api/notifications', devT)).body.items.some((n) => n.type === 'ticket_deleted'));
+  assert.equal((await api('POST', `/api/tickets/${t._id}/restore`, cliT)).status, 403);
+  assert.equal((await api('POST', `/api/tickets/${t._id}/restore`, devT)).status, 200);
+  assert.equal((await api('GET', `/api/tickets/${t._id}`, cliT)).status, 200, 'visible again');
+});

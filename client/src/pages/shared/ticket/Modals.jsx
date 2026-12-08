@@ -149,6 +149,34 @@ export function UploadModal({ open, onClose, ticket, isDev, onDone }) {
   );
 }
 
+export function DeleteModal({ open, onClose, ticket, isDev }) {
+  const nav = useNavigate();
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { if (open) { setReason(''); setError(''); } }, [open]);
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setError('');
+    try { await api.delete(`/tickets/${ticket._id}`, { data: { reason } }); onClose(); nav('/tickets'); } catch (e2) { setError(errMsg(e2)); setBusy(false); }
+  };
+  return (
+    <Modal open={open} onClose={onClose} title={`Delete ${ticket.ticketId}?`}>
+      <form onSubmit={submit} className="space-y-4">
+        <p className="text-[15.5px]">
+          <span className="font-semibold">“{ticket.title}”</span> will be removed from {isDev ? 'the client’s' : 'your'} task list.
+          {isDev ? ' You can restore it later from All tickets → More filters → Show deleted.' : ' Your developer will be notified. If this was a mistake, ask your developer to restore it.'}
+        </p>
+        <Field label="Reason (optional)"><textarea className="input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. No longer needed" /></Field>
+        <ErrorBox error={error} />
+        <div className="flex justify-end gap-2">
+          <button type="button" className="btn-secondary" onClick={onClose}>Keep task</button>
+          <button className="btn-danger" disabled={busy}>{busy && <Spinner />}Delete task</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 export function LinkedModal({ open, onClose, ticket }) {
   const nav = useNavigate();
   const [f, setF] = useState({ title: '', description: '', priority: 'medium' });

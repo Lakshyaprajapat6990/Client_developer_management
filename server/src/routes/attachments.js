@@ -8,8 +8,8 @@ router.get('/:id', asyncH(async (req, res) => {
   if (!a) throw new AppError(404, 'File not found');
   if (req.user.role === 'client') {
     if (a.internal) throw new AppError(404, 'File not found');
-    const t = a.ticket && (await Ticket.findById(a.ticket).select('client'));
-    if (!t || !t.client.equals(req.user._id)) throw new AppError(404, 'File not found');
+    const t = a.ticket && (await Ticket.findById(a.ticket).select('client deletedAt'));
+    if (!t || t.deletedAt || !t.client.equals(req.user._id)) throw new AppError(404, 'File not found');
   }
   const stream = await storage.open(a.storageKey);
   const inline = req.query.inline === '1' && INLINE.includes(a.mimeType);

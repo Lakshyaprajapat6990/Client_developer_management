@@ -15,7 +15,7 @@ async function dailySummary(day = new Date()) {
   const sel = 'ticketId title status priority deadline lastActivityAt createdAt';
   const ids = async (action) => (await ActivityLog.find({ action, createdAt: inDay }).distinct('ticket'));
   const [received, startedIds, completedIds, inProgress, onHold, notStarted, clientComments, clientFiles, changeRequests, overdue, stale] = await Promise.all([
-    Ticket.find({ createdAt: inDay }).select(sel).lean(),
+    Ticket.find({ createdAt: inDay, deletedAt: null }).select(sel).lean(),
     ids('work_started'), ids('work_completed'),
     Ticket.find({ status: 'in_progress', archived: { $ne: true } }).select(sel).lean(),
     Ticket.find({ status: 'on_hold', archived: { $ne: true } }).select(sel + ' holdReason').lean(),

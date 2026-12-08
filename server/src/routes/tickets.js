@@ -20,7 +20,11 @@ router.get('/', asyncH(async (req, res) => {
   const match = {};
   if (req.user.role === 'client') match.client = req.user._id;
   else if (q.client) match.client = oid(objectId(q.client, 'client'));
-  if (q.archived !== 'true') match.archived = { $ne: true };
+  if (req.user.role === 'developer' && q.deleted === 'true') match.deletedAt = { $ne: null };
+  else {
+    match.deletedAt = null;
+    if (q.archived !== 'true') match.archived = { $ne: true };
+  }
   if (q.status) { const s = String(q.status).split(',').filter((x) => STATUSES.includes(x)); if (s.length) match.status = { $in: s }; }
   if (q.priority) { const p = String(q.priority).split(',').filter((x) => PRIORITIES.includes(x)); if (p.length) match.priority = { $in: p }; }
   if (q.project) match.project = oid(objectId(q.project, 'project'));
@@ -102,7 +106,7 @@ router.post('/', filesMw, asyncH(async (req, res) => res.status(201).json({ tick
 router.get('/:id', asyncH(async (req, res) => {
   const t = await loadTicket(req);
   const isDev = req.user.role === 'developer';
-  await t.populate([{ path: 'project', select: 'name status' }, { path: 'client', select: 'name email company' }, { path: 'developer', select: 'name email' }, { path: 'linkedTicket', select: 'ticketId title status' }]);
+  await t.populate([{ path: 'project', select: 'name status' }, { path: 'client', select: 'name email company' }, { path: 'developer', select: 'name email' }, { path: 'linkedTicket', select: 'ticketId title status' }, { path: 'deletedBy', select: 'name role' }]);
   const linkedFrom = await Ticket.find({ linkedTicket: t._id }).select('ticketId title status').lean();
   const attFilter = { ticket: t._id }; if (!isDev) attFilter.internal = false;
   const actFilter = { ticket: t._id }; if (!isDev) actFilter.internal = false;
@@ -265,6 +269,32 @@ router.patch('/:id/change-requests/:crId', dev, asyncH(async (req, res) => {
   await notifyClient(t, { type: 'change_request_updated', title: `Your change request on ${t.ticketId} was ${status}`, message: cr.response });
   pushTicketUpdate(t);
   res.json({ changeRequest: cr });
+}));
+
+/* ---------- delete / restore ---------- */
+// Soft delete keeps the ticket and its history. Clients may only delete tasks that have not been started.
+router.delete('/:id', asyncH(async (req, res) => {
+  const t = await loadTicket(req);
+  if (t.deletedAt) throw new AppError(400, 'Ticket is already deleted');
+  if (req.user.role === 'client' && t.status !== 'not_started') throw new AppError(403, 'Work has already started on this task, so it can no longer be deleted. Use "Request changes" instead.');
+  const reason = str(req.body?.reason, { name: 'Reason', max: 2000 }) || '';
+  t.deletedAt = new Date(); t.deletedBy = req.user._id; t.deleteReason = reason; t.archived = true;
+  await t.save();
+  await log(t, req.user, 'ticket_deleted', { description: `${req.user.name} deleted ${t.ticketId}${reason ? `: ${reason}` : ''}` });
+  if (req.user.role === 'client') await notifyDevelopers(t, { type: 'ticket_deleted', title: `Client deleted ${t.ticketId}`, message: reason || t.title });
+  else await notifyClient(t, { type: 'ticket_deleted', title: `${t.ticketId} was removed`, message: reason || t.title });
+  pushTicketUpdate(t);
+  res.json({ ok: true });
+}));
+router.post('/:id/restore', dev, asyncH(async (req, res) => {
+  const t = await loadTicket(req);
+  if (!t.deletedAt) throw new AppError(400, 'Ticket is not deleted');
+  t.deletedAt = null; t.deletedBy = undefined; t.archived = false;
+  await t.save();
+  await log(t, req.user, 'ticket_restored', { description: `${t.ticketId} restored` });
+  await notifyClient(t, { type: 'ticket_restored', title: `${t.ticketId} was restored`, message: t.title });
+  pushTicketUpdate(t);
+  res.json({ ticket: t });
 }));
 
 /* ---------- private developer notes ---------- */

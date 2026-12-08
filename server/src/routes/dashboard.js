@@ -9,7 +9,7 @@ const { maybeRunReminders } = require('../jobs/reminders');
 const sel = 'ticketId title status priority deadline lastActivityAt createdAt updatedAt project infoRequested holdReason';
 router.get('/client', requireRole('client'), asyncH(async (req, res) => {
   const me = req.user._id;
-  const myTickets = await Ticket.find({ client: me }).select('_id').lean();
+  const myTickets = await Ticket.find({ client: me, deletedAt: null }).select('_id').lean();
   const ids = myTickets.map((t) => t._id);
   const [counts, recent, messages, pending, projects] = await Promise.all([
     statusCounts({ client: me }),
@@ -18,7 +18,7 @@ router.get('/client', requireRole('client'), asyncH(async (req, res) => {
     Ticket.find({ client: me, infoRequested: true, archived: { $ne: true } }).select(sel).lean(),
     Project.find({ client: me }).lean(),
   ]);
-  const projCounts = await Ticket.aggregate([{ $match: { client: me } }, { $group: { _id: { p: '$project', s: '$status' }, n: { $sum: 1 } } }]);
+  const projCounts = await Ticket.aggregate([{ $match: { client: me, deletedAt: null } }, { $group: { _id: { p: '$project', s: '$status' }, n: { $sum: 1 } } }]);
   res.json({
     counts, recent, pending,
     messages: messages.map((m) => ({ ...m, unread: !m.readBy.some((r) => r.equals(me)) })),

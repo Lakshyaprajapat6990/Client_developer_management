@@ -6,7 +6,7 @@ const { str } = require('../utils/validate');
 router.use(requireRole('developer'));
 router.get('/clients', asyncH(async (_req, res) => {
   const clients = await User.find({ role: 'client' }).sort({ name: 1 }).lean();
-  const counts = await Ticket.aggregate([{ $group: { _id: { c: '$client', s: '$status' }, n: { $sum: 1 } } }]);
+  const counts = await Ticket.aggregate([{ $match: { deletedAt: null } }, { $group: { _id: { c: '$client', s: '$status' }, n: { $sum: 1 } } }]);
   const projCounts = await Project.aggregate([{ $group: { _id: '$client', n: { $sum: 1 } } }]);
   res.json({ clients: clients.map((c) => {
     const stats = { not_started: 0, in_progress: 0, on_hold: 0, completed: 0 };

@@ -9,7 +9,7 @@ router.get('/', asyncH(async (req, res) => {
   const filter = clientScope(req);
   if (req.user.role === 'developer' && req.query.client) filter.client = objectId(req.query.client, 'client');
   const projects = await Project.find(filter).populate('client', 'name company').sort({ createdAt: -1 }).lean();
-  const counts = await Ticket.aggregate([{ $match: { project: { $in: projects.map((p) => p._id) } } }, { $group: { _id: { p: '$project', s: '$status' }, n: { $sum: 1 } } }]);
+  const counts = await Ticket.aggregate([{ $match: { project: { $in: projects.map((p) => p._id) }, deletedAt: null } }, { $group: { _id: { p: '$project', s: '$status' }, n: { $sum: 1 } } }]);
   res.json({ projects: projects.map((p) => {
     const stats = { not_started: 0, in_progress: 0, on_hold: 0, completed: 0 };
     counts.filter((x) => x._id.p.equals(p._id)).forEach((x) => { stats[x._id.s] = x.n; });
@@ -19,7 +19,7 @@ router.get('/', asyncH(async (req, res) => {
 router.get('/:id', asyncH(async (req, res) => {
   const project = await Project.findOne({ _id: req.params.id, ...clientScope(req) }).populate('client', 'name company').lean();
   if (!project) throw new AppError(404, 'Project not found');
-  const tickets = await Ticket.find({ project: project._id }).sort({ updatedAt: -1 }).select('ticketId title status priority deadline updatedAt createdAt').lean();
+  const tickets = await Ticket.find({ project: project._id, deletedAt: null }).sort({ updatedAt: -1 }).select('ticketId title status priority deadline updatedAt createdAt').lean();
   const actFilter = { project: project._id };
   if (req.user.role === 'client') actFilter.internal = false;
   const activity = await ActivityLog.find(actFilter).sort({ createdAt: -1 }).limit(30).populate('ticket', 'ticketId title').lean();

@@ -8,7 +8,7 @@ import { StatusBadge, PriorityBadge, DeadlineText, Pagination, Empty, PageLoader
 import { STATUS, PRIORITY, fmtDate, ago } from '../../utils/format';
 
 const SORTS = { newest: 'Newest first', oldest: 'Oldest first', priority: 'Highest priority', deadline: 'Nearest deadline', updated: 'Recently updated' };
-const FILTER_KEYS = ['q', 'status', 'priority', 'project', 'client', 'createdFrom', 'createdTo', 'deadlineFrom', 'deadlineTo', 'updatedFrom', 'updatedTo', 'overdue', 'sort', 'page', 'archived'];
+const FILTER_KEYS = ['q', 'status', 'priority', 'project', 'client', 'createdFrom', 'createdTo', 'deadlineFrom', 'deadlineTo', 'updatedFrom', 'updatedTo', 'overdue', 'sort', 'page', 'archived', 'deleted'];
 export default function Tickets() {
   const { user } = useAuth();
   const isDev = user.role === 'developer';
@@ -33,7 +33,7 @@ export default function Tickets() {
   const statuses = (params.status || '').split(',').filter(Boolean);
   const toggleStatus = (s) => set('status', (statuses.includes(s) ? statuses.filter((x) => x !== s) : [...statuses, s]).join(','));
   const activeCount = Object.keys(params).filter((k) => !['sort', 'page'].includes(k)).length;
-  const title = statuses.length === 1 ? `${STATUS[statuses[0]].label} tickets` : isDev ? 'All tickets' : 'My tickets';
+  const title = params.deleted === 'true' ? 'Deleted tickets' : statuses.length === 1 ? `${STATUS[statuses[0]].label} tickets` : isDev ? 'All tickets' : 'My tickets';
   return (
     <div className="space-y-5 fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -73,6 +73,7 @@ export default function Tickets() {
               </div>
             ))}
             {isDev && <label className="flex items-end gap-2 pb-3"><input type="checkbox" className="h-5 w-5 accent-brand-600" checked={params.archived === 'true'} onChange={(e) => set('archived', e.target.checked ? 'true' : '')} /> Include archived</label>}
+            {isDev && <label className="flex items-end gap-2 pb-3"><input type="checkbox" className="h-5 w-5 accent-brand-600" checked={params.deleted === 'true'} onChange={(e) => set('deleted', e.target.checked ? 'true' : '')} /> Show deleted only</label>}
           </div>
         )}
       </div>

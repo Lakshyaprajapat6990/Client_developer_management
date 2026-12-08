@@ -3,3 +3,5 @@ node_modules/
 server/uploads/*
 !server/uploads/.gitkeep
 dist/
+
+.vercel

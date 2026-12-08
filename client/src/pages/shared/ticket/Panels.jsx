@@ -17,7 +17,7 @@ export const ACT_LABEL = {
   progress_update: 'Progress updated', client_comment: 'Client comment added', developer_comment: 'Developer comment added', requirement_added: 'Requirement added', info_requested: 'Information requested',
   conversation_recorded: 'Conversation recorded', attachment_uploaded: 'Attachment uploaded', deadline_changed: 'Deadline changed', priority_changed: 'Priority changed', project_changed: 'Project changed',
   change_request_submitted: 'Change request submitted', change_request_updated: 'Change request updated', internal_note_added: 'Private note added', reminder_added: 'Reminder set',
-  linked_ticket_created: 'Linked ticket created', ticket_archived: 'Ticket archived', ticket_unarchived: 'Ticket restored', project_created: 'Project created', project_status_changed: 'Project status changed',
+  linked_ticket_created: 'Linked ticket created', ticket_archived: 'Ticket archived', ticket_unarchived: 'Ticket restored', project_created: 'Project created', ticket_deleted: 'Task deleted', ticket_restored: 'Task restored', project_status_changed: 'Project status changed',
 };
 const STATUS_ACTIONS = ['work_started', 'put_on_hold', 'work_resumed', 'work_completed', 'ticket_reopened', 'ticket_created'];
 const HIDE_DIFF = ['ticket_created', 'attachment_uploaded', 'change_request_submitted', 'linked_ticket_created'];

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Pencil, MessageSquare, FileText, History, Lock, GitPullRequest, Paperclip, Info, Link2, Archive, ArchiveRestore, ListPlus, Upload, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Trash2, RotateCcw, Pencil, MessageSquare, FileText, History, Lock, GitPullRequest, Paperclip, Info, Link2, Archive, ArchiveRestore, ListPlus, Upload, CheckCircle2 } from 'lucide-react';
 import api, { errMsg } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { useLiveRefresh, useRealtime } from '../../context/RealtimeContext';
 import { StatusBadge, PriorityBadge, DeadlineText, ErrorBox, PageLoader, AttachmentChip, Empty } from '../../components/ui';
 import { STATUS, fmtDate, fmtDateTime, ago } from '../../utils/format';
-import { DevStatusControl, EditModal, SimpleFormModal, UploadModal, LinkedModal } from './ticket/Modals';
+import { DevStatusControl, EditModal, SimpleFormModal, UploadModal, LinkedModal, DeleteModal } from './ticket/Modals';
 import { Conversation, Timeline, Notes, ChangeRequests } from './ticket/Panels';
 import { toForm } from '../../api/client';
 
@@ -39,6 +39,7 @@ export default function TicketDetail() {
   ];
   const completionProof = d.attachments.filter((a) => a.context === 'completion');
   const archive = async () => { await api.patch(`/tickets/${t._id}`, { archived: !t.archived }); load(); };
+  const restore = async () => { try { await api.post(`/tickets/${t._id}/restore`); load(); } catch (e) { setError(errMsg(e)); } };
   return (
     <div className="space-y-5 fade-in">
       <button onClick={() => nav(-1)} className="inline-flex items-center gap-1 muted hover:text-brand-600"><ArrowLeft size={18} /> Back</button>
@@ -51,6 +52,16 @@ export default function TicketDetail() {
           </div>
           <h1 className="text-2xl sm:text-[2rem] font-extrabold tracking-tight leading-tight break-words">{t.title}</h1>
           <div className="flex flex-wrap items-center gap-3"><StatusBadge status={t.status} size="lg" /><span className="muted text-[15px]">since {ago(t.statusChangedAt)}</span></div>
+          {t.deletedAt && (
+            <div className="rounded-xl bg-red-50 dark:bg-red-500/10 text-red-800 dark:text-red-200 px-4 py-3 flex flex-wrap items-center gap-3">
+              <Trash2 size={20} className="shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold">Deleted by {t.deletedBy?.name || 'someone'} {ago(t.deletedAt)}</p>
+                {t.deleteReason && <p className="whitespace-pre-wrap">{t.deleteReason}</p>}
+              </div>
+              {isDev && <button className="btn-secondary" onClick={restore}><RotateCcw size={18} /> Restore task</button>}
+            </div>
+          )}
           {t.status === 'on_hold' && t.holdReason && (
             <div className="rounded-xl bg-sky-50 dark:bg-sky-400/10 text-sky-900 dark:text-sky-100 px-4 py-3 flex gap-2">
               <Info size={20} className="shrink-0 mt-0.5" />
@@ -90,7 +101,8 @@ export default function TicketDetail() {
               <div className="flex flex-wrap gap-2 sm:ml-auto">
                 <button className="btn-secondary" onClick={() => setModal('edit')}><Pencil size={18} /> Edit</button>
                 <button className="btn-secondary" onClick={() => setModal('linked')}><Link2 size={18} /> Linked ticket</button>
-                <button className="btn-secondary" onClick={archive}>{t.archived ? <><ArchiveRestore size={18} /> Restore</> : <><Archive size={18} /> Archive</>}</button>
+                {!t.deletedAt && <button className="btn-secondary" onClick={archive}>{t.archived ? <><ArchiveRestore size={18} /> Unarchive</> : <><Archive size={18} /> Archive</>}</button>}
+                {!t.deletedAt && <button className="btn-secondary !text-red-600" onClick={() => setModal('delete')}><Trash2 size={18} /> Delete</button>}
               </div>
             </>
           ) : (
@@ -98,7 +110,8 @@ export default function TicketDetail() {
               <button className="btn-primary !min-h-[50px]" onClick={() => setModal('change')}><GitPullRequest size={19} /> Request changes</button>
               <button className="btn-secondary !min-h-[50px]" onClick={() => setModal('requirement')}><ListPlus size={19} /> Add requirement</button>
               <button className="btn-secondary !min-h-[50px]" onClick={() => setModal('upload')}><Upload size={19} /> Upload files</button>
-              <p className="w-full text-sm muted mt-1">Only your developer can change the status. You'll be notified whenever it changes.</p>
+              {t.status === 'not_started' && <button className="btn-secondary !min-h-[50px] !text-red-600 sm:ml-auto" onClick={() => setModal('delete')}><Trash2 size={19} /> Delete task</button>}
+              <p className="w-full text-sm muted mt-1">Only your developer can change the status. You'll be notified whenever it changes.{t.status === 'not_started' ? ' You can delete this task until work starts.' : ''}</p>
             </>
           )}
         </div>
@@ -140,6 +153,7 @@ export default function TicketDetail() {
       <SimpleFormModal open={modal === 'requirement'} onClose={() => setModal('')} title="Add a requirement" label="Additional requirement" submitLabel="Add requirement"
         onSubmit={async (text, files) => { await api.post(`/tickets/${t._id}/comments`, toForm({ message: text, kind: 'requirement' }, files)); load(); setTab('conversation'); }} />
       <UploadModal open={modal === 'upload'} onClose={() => setModal('')} ticket={t} isDev={isDev} onDone={load} />
+      <DeleteModal open={modal === 'delete'} onClose={() => setModal('')} ticket={t} isDev={isDev} />
       {isDev && <LinkedModal open={modal === 'linked'} onClose={() => setModal('')} ticket={t} />}
     </div>
   );
