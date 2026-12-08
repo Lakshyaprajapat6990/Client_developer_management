@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+  html { font-size: 16.5px; -webkit-tap-highlight-color: transparent; }
+  body { @apply text-slate-800 dark:text-slate-100 antialiased; }
+  :focus-visible { @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-950; }
+}
+@layer components {
+  .card { @apply bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-sm; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 min-h-[44px] font-semibold text-[15px] transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[.98]; }
+  .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700 shadow-sm shadow-brand-600/20; }
+  .btn-secondary { @apply btn bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700; }
+  .btn-ghost { @apply btn hover:bg-slate-100 dark:hover:bg-slate-800; }
+  .btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+  .input { @apply w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 min-h-[46px] text-[15.5px] placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 outline-none transition; }
+  textarea.input { @apply py-3 leading-relaxed; }
+  .label { @apply block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5; }
+  .h1 { @apply text-2xl sm:text-3xl font-extrabold tracking-tight; }
+  .h2 { @apply text-lg sm:text-xl font-bold tracking-tight; }
+  .muted { @apply text-slate-500 dark:text-slate-400; }
+  .link { @apply text-brand-600 dark:text-brand-500 hover:underline font-medium; }
+}
+@media print {
+  .no-print { display: none !important; }
+  body { background: white !important; }
+  .card { box-shadow: none !important; break-inside: avoid; }
+}
+.fade-in { animation: fade .18s ease-out; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

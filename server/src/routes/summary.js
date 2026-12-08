@@ -1,0 +1,21 @@
+const router = require('express').Router();
+const { requireRole } = require('../middleware/auth');
+const { asyncH } = require('../utils/AppError');
+const { date } = require('../utils/validate');
+const { dailySummary } = require('../services/stats');
+router.use(requireRole('developer'));
+router.get('/', asyncH(async (req, res) => res.json(await dailySummary(date(req.query.date, 'date') || new Date()))));
+router.get('/csv', asyncH(async (req, res) => {
+  const s = await dailySummary(date(req.query.date, 'date') || new Date());
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['Section', 'Ticket ID', 'Title', 'Status', 'Priority', 'Deadline', 'Detail']];
+  const add = (section, list) => list.forEach((t) => rows.push([section, t.ticketId, t.title, t.status, t.priority, t.deadline ? new Date(t.deadline).toISOString().slice(0, 10) : '', t.holdReason || '']));
+  add('Received today', s.received); add('Started today', s.started); add('Completed today', s.completed);
+  add('In progress', s.inProgress); add('On hold', s.onHold); add('Not started', s.notStarted); add('Overdue', s.overdue); add(`No activity ${s.staleHours}h+`, s.stale);
+  s.clientUpdates.forEach((a) => rows.push(['Client update', a.ticket?.ticketId, a.ticket?.title, '', '', '', a.description]));
+  s.changeRequests.forEach((c) => rows.push(['Change request', c.ticket?.ticketId, c.ticket?.title, c.status, '', '', c.description]));
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="daily-summary-${s.date}.csv"`);
+  res.send('\uFEFF' + rows.map((r) => r.map(esc).join(',')).join('\r\n'));
+}));
+module.exports = router;
