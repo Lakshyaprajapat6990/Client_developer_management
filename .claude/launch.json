@@ -1,7 +1,42 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "api", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "server", "run", "dev:memory"], "port": 5000 },
-    { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "client", "run", "dev"], "port": 5173 }
+    {
+      "name": "api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "server",
+        "run",
+        "dev:memory"
+      ],
+      "port": 5000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "client",
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "prod",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "server/src/index.js"
+      ],
+      "port": 5050,
+      "env": {
+        "NODE_ENV": "production",
+        "PORT": "5050",
+        "USE_MEMORY_DB": "true",
+        "STORAGE_DRIVER": "gridfs",
+        "CLIENT_ORIGIN": "http://localhost:5050"
+      }
+    }
   ]
 }

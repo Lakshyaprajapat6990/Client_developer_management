@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ path: require('path').resolve(__dirname, '..', '..', '.env') });
 const required = ['JWT_SECRET'];
 for (const k of required) if (!process.env[k]) throw new Error(`Missing env var ${k}`);
 module.exports = {
@@ -8,7 +8,10 @@ module.exports = {
   useMemoryDb: process.env.USE_MEMORY_DB === 'true',
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  clientOrigins: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim()),
+  // On Render, RENDER_EXTERNAL_URL is the app's public URL.
+  clientOrigins: (process.env.CLIENT_ORIGIN || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173').split(',').map((s) => s.trim()),
+  storageDriver: process.env.STORAGE_DRIVER || (process.env.NODE_ENV === 'production' ? 'gridfs' : 'local'),
+  seedOnStart: process.env.SEED_ON_START === 'true',
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB) || 15,
 };

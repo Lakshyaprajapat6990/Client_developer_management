@@ -1,8 +1,6 @@
 const router = require('express').Router();
-const path = require('path');
-const fs = require('fs');
 const { Attachment, Ticket } = require('../models');
-const { uploadRoot } = require('../middleware/upload');
+const storage = require('../services/storage');
 const { AppError, asyncH } = require('../utils/AppError');
 const INLINE = ['image/jpeg', 'image/png', 'application/pdf'];
 router.get('/:id', asyncH(async (req, res) => {
@@ -13,12 +11,11 @@ router.get('/:id', asyncH(async (req, res) => {
     const t = a.ticket && (await Ticket.findById(a.ticket).select('client'));
     if (!t || !t.client.equals(req.user._id)) throw new AppError(404, 'File not found');
   }
-  const file = path.join(uploadRoot, path.basename(a.storageKey));
-  if (!fs.existsSync(file)) throw new AppError(404, 'File is missing from storage');
+  const stream = await storage.open(a.storageKey);
   const inline = req.query.inline === '1' && INLINE.includes(a.mimeType);
   res.setHeader('Content-Type', a.mimeType || 'application/octet-stream');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(a.originalName)}`);
-  fs.createReadStream(file).pipe(res);
+  stream.on('error', () => res.destroy()).pipe(res);
 }));
 module.exports = router;

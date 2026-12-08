@@ -1,0 +1,38 @@
+# Render Blueprint: one web service that serves the API, Socket.IO and the built React app.
+services:
+  - type: web
+    name: workflow-hub
+    runtime: node
+    plan: free
+    region: singapore
+    branch: Lakshyarepo
+    buildCommand: npm install --prefix server --omit=dev && npm install --prefix client --include=dev && npm --prefix client run build
+    startCommand: npm --prefix server start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: STORAGE_DRIVER
+        value: gridfs
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: MONGO_URI
+        sync: false
+      - key: SEED_ON_START
+        value: "true"
+      - key: SEED_DEV_NAME
+        sync: false
+      - key: SEED_DEV_EMAIL
+        sync: false
+      - key: SEED_DEV_PASSWORD
+        sync: false
+      - key: SEED_CLIENT_NAME
+        sync: false
+      - key: SEED_CLIENT_EMAIL
+        sync: false
+      - key: SEED_CLIENT_PASSWORD
+        sync: false

@@ -7,7 +7,7 @@ const { startScheduler } = require('./jobs/reminders');
 const { seedIfEmpty } = require('./seed');
 (async () => {
   await connectDb();
-  if (env.useMemoryDb) await seedIfEmpty();
+  if (env.useMemoryDb || env.seedOnStart) await seedIfEmpty();
   const server = http.createServer(app);
   initSocket(server);
   await startScheduler();

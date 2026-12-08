@@ -1,5 +1,6 @@
 process.env.USE_MEMORY_DB = 'true';
 process.env.NODE_ENV = 'test';
+process.env.STORAGE_DRIVER = 'gridfs';
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');

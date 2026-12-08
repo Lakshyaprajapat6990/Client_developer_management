@@ -47,11 +47,23 @@ The API suite (`server/tests/api.test.js`) runs against an in-memory database an
 - search and filters, the CSV export
 - reminder de-duplication
 
-## Production deployment
-1. `npm run build` builds the client into `client/dist`.
-2. `NODE_ENV=production npm start`. Express serves the API, Socket.IO and the built client from one port.
-3. Set `CLIENT_ORIGIN` to your public URL (comma-separate several), and put the server behind HTTPS.
-4. Uploaded files are stored in `server/uploads/` (`UPLOAD_DIR`) under random names. They are only served through `/api/attachments/:id`, which checks login, ownership and private flags. Use a persistent volume for this folder. To move to S3 or Cloudinary, change `server/src/middleware/upload.js` and `server/src/routes/attachments.js`.
+## Hosting on Render + MongoDB Atlas (free tiers)
+`render.yaml` sets up one web service. It builds the client and serves the API, Socket.IO and the website from one URL. In production, uploaded files are stored inside MongoDB (GridFS), so no extra file storage is needed.
+
+1. **MongoDB Atlas**: create a free M0 cluster and a database user. Under Network Access, allow `0.0.0.0/0` (Render's free plan has no fixed IP). Copy the connection string and add a database name, e.g. `…mongodb.net/workflow_hub?retryWrites=true&w=majority`.
+2. **Render**: go to New → Blueprint and pick this GitHub repo. Render reads `render.yaml` and asks for:
+   - `MONGO_URI`: the Atlas connection string
+   - `SEED_DEV_NAME`, `SEED_DEV_EMAIL`, `SEED_DEV_PASSWORD`: the first developer account
+   - `SEED_CLIENT_NAME`, `SEED_CLIENT_EMAIL`, `SEED_CLIENT_PASSWORD`: the first client account
+
+   Use real, strong passwords. `JWT_SECRET` is generated automatically.
+3. Once the deploy is live, open the `https://….onrender.com` URL and sign in. The accounts are created only when the database has no users, so you can then change passwords in Settings.
+
+Free-plan limits:
+- The service sleeps after about 15 minutes without visitors, and the first visit after that takes 30–60 s. Reminders do not run while it sleeps.
+- A paid instance, or an uptime pinger hitting `/api/health`, keeps it awake.
+
+Other hosts: run `npm run build`, then start the server with `NODE_ENV=production npm start`, and set the same variables. Set `CLIENT_ORIGIN` to your public URL if the host doesn't provide `RENDER_EXTERNAL_URL`. Set `STORAGE_DRIVER=local` to keep files on disk instead (needs a persistent volume). Files are only served through `/api/attachments/:id`, which checks login, ownership and private flags.
 
 ## Architecture notes
 - **Multi-client ready.** Every ticket and project has a `client` field. Client requests are always filtered by the user ID taken from the verified JWT (`services/access.js`). Request bodies are never trusted for identity or role. Add clients from **Clients** in the developer sidebar.
